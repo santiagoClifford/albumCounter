@@ -1,10 +1,26 @@
 let buttons = [];
-let totalButtons = 8;
+// List of icon file paths — change these to swap images ✅
+let iconFiles = [
+  'imgs/spongeBob.png',
+  'imgs/patrick.png',
+  'imgs/squidward.png',
+  'imgs/sandy.png',
+  'imgs/plankton.png',
+  'imgs/gary.png',
+  'imgs/krabs.png',
+  'imgs/spongebob2.png'
+];
+
+// Keep the number of buttons in sync with the icon list
+let totalButtons = iconFiles.length;
+// Size (px) of each icon — change this to resize all icons
+let iconSize = 40;
+
 let radius = 100;
 
 let cx = 400;
 let cy = 200;
-let r = 30;
+let r = 30; 
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
@@ -27,16 +43,18 @@ function setup() {
     // Crear botón vacío
     let btn = createButton('');
 
-    // Insertar PNG
-    btn.html('<img src="imgs/spongeBob.png" width="40" height="40">');
+    // Insertar PNG (from iconFiles array)
+    let imgSrc = iconFiles[i % iconFiles.length];
+    btn.html(`<img src="${imgSrc}" width="${iconSize}" height="${iconSize}">`);
 
-    // Posicionar botón
-    btn.position(x, y);
+    // Posicionar botón (center the image on the circular point)
+    btn.position(x - iconSize / 2, y - iconSize / 2);
 
     // Estilo para que solo se vea la imagen
     btn.style('background', 'transparent');
     btn.style('border', 'none');
     btn.style('padding', '0');
+    btn.style('cursor', 'pointer');
 
     // Transición suave
     btn.style('transition', 'transform 0.2s ease');
@@ -49,6 +67,11 @@ function setup() {
     // Salir del hover: volver al tamaño normal
     btn.mouseOut(() => {
       btn.style('transform', 'scale(1)');
+    });
+
+    // Click handler (logs index and image)
+    btn.mousePressed(() => {
+      console.log('clicked button', i, imgSrc);
     });
 
     buttons.push(btn);

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Album Circle Display</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #1a1a1a;
+            font-family: Arial, sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        // ============================================
+        // EDIT YOUR ALBUMS HERE - Easy to modify!
+        // ============================================
+        let albums = [
+            {
+                name: "Album Title 1",
+                year: "2023",
+                artist: "Artist Name",
+                bestSong: "Song Title",
+                cover: "album1.png"  // Put your PNG file name here
+            },
+            {
+                name: "Album Title 2",
+                year: "2022",
+                artist: "Another Artist",
+                bestSong: "Hit Song",
+                cover: "album2.png"
+            },
+            {
+                name: "Album Title 3",
+                year: "2021",
+                artist: "Cool Band",
+                bestSong: "Best Track",
+                cover: "album3.png"
+            },
+            {
+                name: "Album Title 4",
+                year: "2020",
+                artist: "Music Group",
+                bestSong: "Popular Song",
+                cover: "album4.png"
+            },
+            {
+                name: "Album Title 5",
+                year: "2019",
+                artist: "Solo Artist",
+                bestSong: "Chart Topper",
+                cover: "album5.png"
+            },
+            {
+                name: "Album Title 6",
+                year: "2018",
+                artist: "The Band",
+                bestSong: "Classic Hit",
+                cover: "album6.png"
+            },
+            {
+                name: "Album Title 7",
+                year: "2017",
+                artist: "New Artist",
+                bestSong: "Debut Single",
+                cover: "album7.png"
+            },
+            {
+                name: "Album Title 8",
+                year: "2016",
+                artist: "Famous Singer",
+                bestSong: "Grammy Winner",
+                cover: "album8.png"
+            }
+        ];
+        // ============================================
+
+        // ============================================
+        // BACKGROUND MUSIC - Put your MP3 file here!
+        // ============================================
+        let backgroundMusic;
+        let musicFile = "background_music.mp3";  // Change this to your MP3 filename
+        // ============================================
+
+        let albumImages = [];
+        let hoveredIndex = -1;
+        let albumSize = 140;  // Size of each album cover
+        let circleRadius = 280;  // Radius of the circle layout
+        
+        // Animation variables
+        let animationProgress = 0;
+        let animationDuration = 2.5; // seconds
+        let startTime;
+        let albumAnimations = [];
+
+        function preload() {
+            // Load all album cover images
+            for (let i = 0; i < albums.length; i++) {
+                // Try to load the image, if it fails, will use placeholder
+                albumImages[i] = loadImage(
+                    albums[i].cover,
+                    () => {}, // Success callback
+                    () => {   // Error callback - create placeholder
+                        albumImages[i] = createPlaceholder(albums[i].name);
+                    }
+                );
+            }
+            
+            // Load background music
+            backgroundMusic = loadSound(
+                musicFile,
+                () => {
+                    console.log("Music loaded successfully!");
+                },
+                (err) => {
+                    console.log("Music file not found - no background music will play");
+                }
+            );
+        }
+
+        function setup() {
+            createCanvas(800, 800);
+            angleMode(DEGREES);
+            startTime = millis();
+            
+            // Initialize animation delays for each album (staggered effect)
+            for (let i = 0; i < albums.length; i++) {
+                albumAnimations[i] = {
+                    delay: i * 0.15, // Each album starts 0.15s after the previous
+                    progress: 0
+                };
+            }
+            
+            // Start background music with user interaction
+            // Music needs a user gesture to start (browser requirement)
+        }
+        
+        // Start music on first click
+        function mousePressed() {
+            if (backgroundMusic && !backgroundMusic.isPlaying()) {
+                backgroundMusic.loop();
+                backgroundMusic.setVolume(0.3); // Adjust volume (0.0 to 1.0)
+            }
+        }
+
+        function draw() {
+            background(26, 26, 26);
+            
+            let centerX = width / 2;
+            let centerY = height / 2;
+            
+            // Update animation progress
+            let elapsed = (millis() - startTime) / 1000; // Convert to seconds
+            animationProgress = min(elapsed / animationDuration, 1);
+            
+            // Calculate angle step for circular distribution
+            let step = 360 / albums.length;
+            
+            hoveredIndex = -1;
+            
+            // Draw each album in a circle
+            for (let i = 0; i < albums.length; i++) {
+                let angle = i * step - 90; // Start from top
+                let x = centerX + cos(angle) * circleRadius;
+                let y = centerY + sin(angle) * circleRadius;
+                
+                // Calculate individual animation progress for this album
+                let albumTime = elapsed - albumAnimations[i].delay;
+                let albumProgress = constrain(albumTime / 1.2, 0, 1);
+                
+                // Easing function for smooth animation
+                let eased = easeOutElastic(albumProgress);
+                
+                // Animation: albums fly in from center with rotation
+                let animX = lerp(centerX, x, eased);
+                let animY = lerp(centerY, y, eased);
+                let animRotation = lerp(360, 0, eased);
+                let animOpacity = lerp(0, 255, albumProgress);
+                let animScale = lerp(0.1, 1, eased);
+                
+                // Check if mouse is hovering over this album
+                let d = dist(mouseX, mouseY, animX, animY);
+                let isHovered = d < albumSize / 2 && albumProgress > 0.8;
+                
+                if (isHovered) {
+                    hoveredIndex = i;
+                }
+                
+                // Draw album cover
+                push();
+                translate(animX, animY);
+                rotate(animRotation);
+                
+                // Scale up and add glow on hover
+                if (isHovered) {
+                    scale(1.15 * animScale);
+                    drawingContext.shadowBlur = 25;
+                    drawingContext.shadowColor = 'rgba(255, 255, 255, 0.6)';
+                } else {
+                    scale(animScale);
+                }
+                
+                // Apply opacity
+                tint(255, animOpacity);
+                
+                // Draw the image
+                imageMode(CENTER);
+                if (albumImages[i]) {
+                    image(albumImages[i], 0, 0, albumSize, albumSize);
+                }
+                
+                // Draw border
+                noFill();
+                stroke(255, animOpacity);
+                strokeWeight(isHovered ? 3 : 2);
+                rectMode(CENTER);
+                rect(0, 0, albumSize, albumSize);
+                
+                noTint();
+                pop();
+            }
+            
+            // Draw tooltip if hovering over an album
+            if (hoveredIndex !== -1 && animationProgress > 0.8) {
+                drawTooltip(albums[hoveredIndex]);
+            }
+            
+            // Show "Click to start music" message if music hasn't started
+            if (backgroundMusic && !backgroundMusic.isPlaying() && animationProgress > 0.9) {
+                push();
+                fill(255, 255, 255, 150);
+                noStroke();
+                textAlign(CENTER, CENTER);
+                textSize(16);
+                text("Click anywhere to start music", width/2, height - 40);
+                pop();
+            }
+        }
+        
+        // Easing function for bouncy animation
+        function easeOutElastic(x) {
+            const c4 = (2 * PI) / 3;
+            return x === 0
+                ? 0
+                : x === 1
+                ? 1
+                : pow(2, -10 * x) * sin((x * 10 - 0.75) * c4) + 1;
+        }
+
+        function drawTooltip(album) {
+            let padding = 15;
+            let lineHeight = 22;
+            
+            // Prepare text lines
+            let lines = [
+                `Name: ${album.name}`,
+                `Year: ${album.year}`,
+                `Artist: ${album.artist}`,
+                `Best Song: ${album.bestSong}`
+            ];
+            
+            // Calculate tooltip dimensions
+            textSize(14);
+            let maxWidth = 0;
+            for (let line of lines) {
+                maxWidth = max(maxWidth, textWidth(line));
+            }
+            let boxWidth = maxWidth + padding * 2;
+            let boxHeight = lines.length * lineHeight + padding * 2;
+            
+            // Position tooltip near mouse
+            let tooltipX = mouseX + 20;
+            let tooltipY = mouseY + 20;
+            
+            // Keep tooltip on screen
+            if (tooltipX + boxWidth > width) {
+                tooltipX = mouseX - boxWidth - 20;
+            }
+            if (tooltipY + boxHeight > height) {
+                tooltipY = mouseY - boxHeight - 20;
+            }
+            
+            // Draw tooltip background
+            fill(40, 40, 40, 240);
+            stroke(200, 200, 200);
+            strokeWeight(2);
+            rect(tooltipX, tooltipY, boxWidth, boxHeight, 8);
+            
+            // Draw text
+            fill(255);
+            noStroke();
+            textAlign(LEFT, TOP);
+            textSize(14);
+            for (let i = 0; i < lines.length; i++) {
+                text(lines[i], tooltipX + padding, tooltipY + padding + i * lineHeight);
+            }
+        }
+
+        function createPlaceholder(albumName) {
+            let img = createGraphics(albumSize, albumSize);
+            img.background(60, 60, 60);
+            img.fill(120);
+            img.noStroke();
+            img.textAlign(CENTER, CENTER);
+            img.textSize(10);
+            
+            // Wrap text if too long
+            let words = albumName.split(' ');
+            let line1 = words.slice(0, 2).join(' ');
+            let line2 = words.slice(2).join(' ');
+            
+            if (line2) {
+                img.text(line1, albumSize/2, albumSize/2 - 6);
+                img.text(line2, albumSize/2, albumSize/2 + 6);
+            } else {
+                img.text(line1, albumSize/2, albumSize/2);
+            }
+            
+            return img;
+        }
+    </script>
+</body>
+</html>
